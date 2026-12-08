@@ -1,0 +1,60 @@
+export const STAFF_ROLES = [
+  'safety_coordinator',
+  'delivery_coordinator',
+  'employment_coordinator',
+  'volunteer',
+  'delivery_worker',
+  'employer',
+  'pharmacy_staff',
+  'hospital_staff',
+  'ambulance_staff',
+  'nursing_home_staff',
+] as const;
+
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+export const ORG_ROLES: readonly StaffRole[] = [
+  'employer',
+  'pharmacy_staff',
+  'hospital_staff',
+  'ambulance_staff',
+  'nursing_home_staff',
+];
+
+export const isOrgRole = (role: StaffRole): boolean =>
+  ORG_ROLES.includes(role);
+
+export interface RoleGrant {
+  role: StaffRole;
+  organisation_id: string | null;
+}
+
+export interface StaffContext {
+  superAdmin: boolean;
+  grants: readonly RoleGrant[];
+}
+
+export const canAct = (
+  ctx: StaffContext,
+  allowed: readonly StaffRole[],
+): boolean =>
+  ctx.superAdmin || ctx.grants.some(g => allowed.includes(g.role));
+
+export const canActForOrg = (
+  ctx: StaffContext,
+  allowed: readonly StaffRole[],
+  organisationId: string,
+): boolean =>
+  ctx.superAdmin ||
+  ctx.grants.some(
+    g => allowed.includes(g.role) && g.organisation_id === organisationId,
+  );
+
+export function checkGrantShape(
+  role: StaffRole,
+  organisationId: string | null | undefined,
+): 'ORG_REQUIRED' | 'ORG_NOT_ALLOWED' | null {
+  if (isOrgRole(role) && !organisationId) return 'ORG_REQUIRED';
+  if (!isOrgRole(role) && organisationId) return 'ORG_NOT_ALLOWED';
+  return null;
+}
